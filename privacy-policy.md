@@ -6,4 +6,10 @@ All JSON formatting and processing happen locally in the user's browser. No data
 
 The extension does not use analytics, tracking, or cookies.
 
+Permissions used:
+
+- storage: remembers whether the extension is switched on or off.
+- scripting: loads the JSON viewer (formatter, styles and query tool) only into tabs that are showing a raw JSON document. Regular websites only run a small check and are otherwise left untouched.
+- Access to all sites: JSON can be opened from any website or local file, so the extension needs to check every page to see whether it is a JSON document.
+
 If you have questions, contact: projnaveen@gmail.com

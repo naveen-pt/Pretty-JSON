@@ -1,57 +1,59 @@
-.json_block {
-  padding-left: 20px; 
-  border-left-width: thin; 
-  border-left-style: solid;
-  border-left-style: dashed; 
-  border-left-color: rgba(0, 0, 0, 0.349);
-  margin-left: 0.25rem;
-  margin-top: 3px;
-  margin-bottom: 3px;
-}
-.json_block li {
-  list-style-type: none;
-  padding-left: 0.75rem;
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  margin: 0;
-}
-
-.json_block ul {
-  list-style-type: none;
-  padding: 0;
-  margin: 0;
-}
-.expanded::before {
-  content: "-";
-  cursor: pointer;
-  margin-right: 5px;
-  opacity: 54%;
-}
-.collapsed::before {
-  content: "+";
-  cursor: pointer;
-  margin-right: 5px;
-  opacity: 54%;
-
-}
-.json_value {
-  margin-left: 15px;
-}
-.collapser {
+.pj-root {
   position: relative;
-  left: -0.6rem;
-  top: 0.95rem;
-  pointer-events: none;
+  padding-left: 0.75rem;
 }
-.collapser::before {
-  pointer-events: all;
+.pj-block {
+  list-style: none;
+  margin: 3px 0 3px 0.25rem;
+  padding: 0 0 0 20px;
+  border-left: thin dashed rgba(0, 0, 0, 0.349);
 }
-.json-formatter-container {
+.pj-block > li {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+}
+.pj-many > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.3em;
+}
+
+.pj-toggle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0.54;
+  user-select: none;
+}
+.pj-toggle::before { content: "-"; }
+.pj-collapsed > .pj-toggle::before { content: "+"; }
+.pj-toggle:hover { opacity: 1; }
+
+.pj-ellipsis {
+  display: none;
+  cursor: pointer;
+  opacity: 0.6;
+  user-select: none;
+}
+.pj-collapsed > .pj-node > .pj-block { display: none; }
+.pj-collapsed > .pj-node > .pj-ellipsis { display: inline; }
+
+.pj-string { color: green; }
+.pj-number { color: blue; }
+.pj-boolean { color: red; }
+.pj-null { color: violet; }
+
+.pj-active .json-formatter-container {
   display: none !important;
 }
+
 @media (prefers-color-scheme: dark) {
-  .json_block {
-    border-left-color: rgba(255, 255, 255, 0.35);
-  }
+  .pj-formatted .pj-block { border-left-color: rgba(255, 255, 255, 0.35); }
+  .pj-formatted .pj-string { color: #4fc14f; }
+  .pj-formatted .pj-number { color: #79a8ff; }
+  .pj-formatted .pj-boolean { color: #ff6b6b; }
 }
