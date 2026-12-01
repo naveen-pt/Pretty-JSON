@@ -92,7 +92,7 @@ function prettyJsonView(rawPre) {
 
   const el = (tag, className, html) => {
     const node = document.createElement(tag);
-    node.className = className;
+    if (className) node.className = className;
     if (html) node.innerHTML = html;
     return node;
   };
@@ -108,6 +108,7 @@ function prettyJsonView(rawPre) {
     save: svg('<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/>'),
     caret: svg('<path d="m5 6.5 3 3 3-3"/>'),
     close: svg('<path d="m4 4 8 8M12 4l-8 8"/>'),
+    help: svg('<circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.3a1.9 1.9 0 0 1 3.7.6c0 1.3-1.9 1.6-1.9 2.8M8 11.9v.1"/>'),
   };
 
   const formatBytes = (n) =>
@@ -148,7 +149,7 @@ function prettyJsonView(rawPre) {
       <button type="button" class="pj-tab" role="tab" data-mode="tree" aria-selected="true">Tree</button>
       <button type="button" class="pj-tab" role="tab" data-mode="raw" aria-selected="false">Raw</button>
     </div>
-    <button type="button" class="pj-btn pj-q-btn" data-act="query" aria-pressed="false" title="Query with JMESPath">${ICON.search}<span>Query</span></button>
+    <button type="button" class="pj-btn pj-q-btn" data-act="query" aria-pressed="false" title="Query with JMESPath (/)">${ICON.search}<span>Query</span></button>
     <span class="pj-sep"></span>
     <div class="pj-group pj-tree-only">
       <button type="button" class="pj-btn pj-icon" data-act="expand" title="Expand all">${ICON.expand}</button>
@@ -184,17 +185,23 @@ function prettyJsonView(rawPre) {
     <div class="pj-resizer" title="Drag to resize"></div>
     <div class="pj-side-head">
       <span class="pj-side-title">Query</span><span class="pj-side-hint">JMESPath</span>
-      <button type="button" class="pj-btn pj-icon pj-side-close" title="Close">${ICON.close}</button>
+      <button type="button" class="pj-btn pj-icon pj-help-btn" aria-pressed="false" title="Syntax help &amp; examples">${ICON.help}</button>
+      <button type="button" class="pj-btn pj-icon pj-side-close" title="Close (Esc)">${ICON.close}</button>
     </div>
     <form class="pj-q-form">
-      <input class="pj-q-input" type="text" placeholder="e.g. items[0].name" spellcheck="false" autocomplete="off">
-      <button type="submit" class="pj-btn pj-primary">Run</button>
+      <input class="pj-q-input" type="text" placeholder="Type a JMESPath expression" spellcheck="false" autocomplete="off">
     </form>
-    <div class="pj-q-out"></div>`);
+    <div class="pj-q-meta">
+      <span class="pj-q-status"></span>
+      <button type="button" class="pj-btn pj-q-copy" hidden>Copy result</button>
+    </div>
+    <div class="pj-q-out"></div>
+    <div class="pj-q-help"></div>`);
 
   const status = el('div', 'pj-status', `
     <span class="pj-path"></span>
     <button type="button" class="pj-btn" data-act="copy-path" hidden>Copy path</button>
+    <button type="button" class="pj-btn" data-act="query-path" hidden>Query this</button>
     <span class="pj-flash" aria-live="polite"></span>`);
 
   document.body.append(header, side, status);
@@ -259,14 +266,15 @@ function prettyJsonView(rawPre) {
 
   const pathEl = status.querySelector('.pj-path');
   const copyPathBtn = status.querySelector('[data-act="copy-path"]');
+  const queryPathBtn = status.querySelector('[data-act="query-path"]');
   let hovered = null;
   let selected = null;
 
   function updateStatus() {
     const h = hovered || selected;
     pathEl.classList.toggle('pj-dim', !h);
-    pathEl.textContent = h ? formatPath(pathOf(h)) : 'Click a value to select it';
-    copyPathBtn.hidden = !selected;
+    pathEl.textContent = h ? formatPath(pathOf(h)) : 'Click a value to select it · Alt+click to query it';
+    copyPathBtn.hidden = queryPathBtn.hidden = !selected;
   }
 
   function select(h) {
@@ -293,6 +301,7 @@ function prettyJsonView(rawPre) {
     if (e.target.closest('.pj-toggle, .pj-ellipsis, a')) return;
     if (!window.getSelection().isCollapsed) return; // user is selecting text
     const h = e.target.closest('li') || e.target.closest('.pj-root');
+    if (e.altKey && h) { useQuery(formatPath(pathOf(h))); return; }
     select(h === selected ? null : h);
   });
 
@@ -400,38 +409,273 @@ function prettyJsonView(rawPre) {
   });
 
   document.addEventListener('click', (e) => { if (!header.contains(e.target)) closeMenus(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
+
+  const isTyping = (t) =>
+    t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (header.querySelector('.pj-dd-open')) closeMenus();
+      else if (side.classList.contains('pj-help-open')) setHelp(false);
+      else if (root.classList.contains('pj-q-open')) setQueryOpen(false);
+      return;
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target)) {
+      e.preventDefault();
+      setQueryOpen(true);
+    }
+  });
 
   copyPathBtn.addEventListener('click', () => copy('path'));
+  queryPathBtn.addEventListener('click', () => { if (selected) useQuery(formatPath(pathOf(selected))); });
 
   // ---------------------------------------------------------------- query panel
 
   const qOut = side.querySelector('.pj-q-out');
+  const qStatus = side.querySelector('.pj-q-status');
+  const qCopy = side.querySelector('.pj-q-copy');
+  const qHelp = side.querySelector('.pj-q-help');
+  const helpBtn = side.querySelector('.pj-help-btn');
   enableToggling(qOut);
 
-  function showQueryMessage(text, isError) {
-    qOut.replaceChildren(el('div', isError ? 'pj-q-msg pj-q-error' : 'pj-q-msg'));
-    qOut.firstChild.textContent = text;
-  }
-  showQueryMessage('Type a JMESPath expression and press Enter.');
+  // Re-rendering on every keystroke would lag on big documents; there, Enter runs the query.
+  const LIVE = rawText.length <= 1000000;
+  let lastResult;
+  let liveTimer;
+  let rememberTimer;
 
-  side.querySelector('.pj-q-form').addEventListener('submit', (e) => {
-    e.preventDefault();
+  function setQStatus(text, isError) {
+    qStatus.textContent = text;
+    qStatus.classList.toggle('pj-q-error', !!isError);
+  }
+
+  // mode: 'enter' (save to history now), 'live' (save after a pause), 'quiet' (don't save)
+  function runQuery(mode) {
+    clearTimeout(liveTimer);
+    clearTimeout(rememberTimer);
     const q = qInput.value.trim();
-    if (!q) { showQueryMessage('Type a JMESPath expression and press Enter.'); return; }
+    if (!q) { showIdle(); return; }
     let result;
     try {
       result = jmespath.search(data, q);
     } catch (err) {
-      showQueryMessage(`${err.name || 'Error'}: ${err.message}`, true);
+      setQStatus(`${err.name || 'Error'}: ${err.message}`, true);
+      qOut.classList.add('pj-stale');
+      qCopy.hidden = true;
       return;
     }
+    lastResult = result;
     const pre = el('pre', 'pj-formatted');
     pre.innerHTML = renderTree(result);
     qOut.replaceChildren(pre);
+    qOut.classList.remove('pj-stale');
+    setQStatus(result === null ? 'No match (null)' : describe(result));
+    qCopy.hidden = false;
+    if (mode === 'enter') remember(q);
+    else if (mode === 'live') rememberTimer = setTimeout(() => remember(q), 1500);
+  }
+
+  function useQuery(q) {
+    qInput.value = q;
+    histIdx = -1;
+    setHelp(false);
+    setQueryOpen(true);
+    runQuery('enter');
+  }
+
+  function queryButton(expr, desc) {
+    const b = el('button', 'pj-q-ex');
+    b.type = 'button';
+    b.dataset.q = expr;
+    const code = el('code');
+    code.textContent = expr;
+    b.append(code);
+    if (desc) {
+      const d = el('span');
+      d.textContent = desc;
+      b.append(d);
+    }
+    return b;
+  }
+
+  const sectionLabel = (text) => {
+    const l = el('div', 'pj-q-label');
+    l.textContent = text;
+    return l;
+  };
+
+  function showIdle() {
+    qCopy.hidden = true;
+    qOut.classList.remove('pj-stale');
+    setQStatus(LIVE ? 'Results update as you type.' : 'Large file: press Enter to run.');
+    const box = el('div', 'pj-q-empty');
+    if (history.length) {
+      box.append(sectionLabel('Recent'));
+      for (const h of history) box.append(queryButton(h));
+    }
+    const more = el('button', 'pj-q-link');
+    more.type = 'button';
+    more.textContent = 'Show syntax & examples';
+    more.addEventListener('click', () => setHelp(true));
+    box.append(more);
+    qOut.replaceChildren(box);
+  }
+
+  // ----- history (per site, stored in the extension's local storage)
+
+  const HISTORY_KEY = `pj-history:${location.host || location.protocol}`;
+  const store = globalThis.chrome?.storage?.local;
+  let history = [];
+  let histIdx = -1;
+  let draft = '';
+
+  try {
+    store?.get(HISTORY_KEY).then((r) => {
+      history = Array.isArray(r?.[HISTORY_KEY]) ? r[HISTORY_KEY] : [];
+      if (!qInput.value.trim()) showIdle();
+    }).catch(() => {});
+  } catch (e) { /* extension context gone */ }
+
+  function remember(q) {
+    history = [q, ...history.filter((h) => h !== q)].slice(0, 10);
+    try { store?.set({ [HISTORY_KEY]: history }).catch(() => {}); } catch (e) { /* ignore */ }
+  }
+
+  // ----- examples & syntax help
+
+  const SYNTAX = [
+    ['a.b', 'Nested field'],
+    ['"my-key"', 'Field name with special characters'],
+    ['a[0]   a[-1]', 'Item by index, from start or end'],
+    ['a[1:3]', 'Slice of items'],
+    ['a[*].b', 'A field from every item'],
+    ['a[?b > `10`]', 'Filter: == != < <= > >= && || !'],
+    ["a[?b == 'x']", 'Compare with a string'],
+    ['a[*].{x: b, y: c}', 'Reshape into new objects'],
+    ['a | [0]', 'Pipe into another expression'],
+    ['length(a)', 'Functions: length, keys, values, sort_by, max_by, min_by, sum, avg, contains, starts_with, join, to_string'],
+    ['@', 'The current value'],
+  ];
+
+  function docExamples() {
+    const id = (k) => (IDENT.test(k) ? k : JSON.stringify(k));
+    const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const ex = [];
+
+    let list = null; // [expression for the list, a sample item]
+    if (Array.isArray(data) && isObj(data[0])) list = ['', data[0]];
+    else if (isObj(data)) {
+      const keys = Object.keys(data);
+      if (keys.length) ex.push([id(keys[0]), `The "${keys[0]}" field`], ['keys(@)', 'Names of the top-level fields']);
+      const k = keys.find((key) => Array.isArray(data[key]) && isObj(data[key][0]));
+      if (k !== undefined) list = [id(k), data[k][0]];
+    }
+    if (!list) return ex;
+
+    const [a, sample] = list;
+    const all = a || '@';
+    const fields = Object.keys(sample);
+    if (!fields.length) return ex;
+    const nums = fields.filter((k) => typeof sample[k] === 'number');
+    const num = nums.find((k) => !/id$/i.test(k)) ?? nums[0]; // prefer price/count over ids
+    const str = fields.find((k) => typeof sample[k] === 'string' && /^[\w .@-]{1,40}$/.test(sample[k]));
+    const f = str ?? fields[0];
+
+    ex.push(
+      [`${a}[0]`, 'First item'],
+      [`${a}[-1]`, 'Last item'],
+      [`${a}[:3]`, 'First three items'],
+      [`${a}[*].${id(f)}`, `"${f}" of every item`],
+    );
+    if (num !== undefined) {
+      ex.push([`${a}[?${id(num)} >= \`${sample[num]}\`]`, `Items where "${num}" is at least ${sample[num]}`]);
+    }
+    if (str !== undefined) {
+      ex.push([`${a}[?${id(str)} == '${sample[str]}']`, `Items where "${str}" is "${sample[str]}"`]);
+    }
+    if (fields.length > 1) {
+      const g = fields.find((k) => k !== f);
+      ex.push([`${a}[*].{${id(f)}: ${id(f)}, ${id(g)}: ${id(g)}}`, 'Keep only some fields']);
+    }
+    ex.push([`length(${all})`, 'Number of items']);
+    if (num !== undefined) {
+      ex.push([`max_by(${all}, &${id(num)})`, `Item with the highest "${num}"`]);
+      ex.push([`sum(${a}[*].${id(num)})`, `Total of "${num}"`]);
+    }
+    return ex;
+  }
+
+  let helpBuilt = false;
+  function buildHelp() {
+    const ex = docExamples();
+    if (ex.length) {
+      qHelp.append(sectionLabel('Try on this document'));
+      for (const [q, d] of ex) qHelp.append(queryButton(q, d));
+    }
+    qHelp.append(sectionLabel('Syntax'));
+    const grid = el('div', 'pj-q-syntax');
+    for (const [c, d] of SYNTAX) {
+      const code = el('code');
+      code.textContent = c;
+      const span = el('span');
+      span.textContent = d;
+      grid.append(code, span);
+    }
+    qHelp.append(grid);
+    const link = el('a', 'pj-q-doclink');
+    link.href = 'https://jmespath.org/tutorial.html';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Full JMESPath tutorial ↗';
+    qHelp.append(link);
+    helpBuilt = true;
+  }
+
+  function setHelp(open) {
+    if (open && !helpBuilt) buildHelp();
+    side.classList.toggle('pj-help-open', open);
+    helpBtn.setAttribute('aria-pressed', String(open));
+  }
+
+  // ----- wiring
+
+  helpBtn.addEventListener('click', () => setHelp(!side.classList.contains('pj-help-open')));
+  side.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-q]');
+    if (b) useQuery(b.dataset.q);
   });
 
+  side.querySelector('.pj-q-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    runQuery('enter');
+  });
+
+  qInput.addEventListener('input', () => {
+    histIdx = -1;
+    if (!qInput.value.trim()) { runQuery(); return; }
+    if (LIVE) {
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(() => runQuery('live'), 150);
+    } else {
+      qOut.classList.add('pj-stale');
+      setQStatus('Press Enter to run.');
+    }
+  });
+
+  qInput.addEventListener('keydown', (e) => {
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !history.length) return;
+    e.preventDefault();
+    if (histIdx === -1) draft = qInput.value;
+    histIdx = Math.min(Math.max(histIdx + (e.key === 'ArrowUp' ? 1 : -1), -1), history.length - 1);
+    qInput.value = histIdx === -1 ? draft : history[histIdx];
+    runQuery('quiet');
+  });
+
+  qCopy.addEventListener('click', () =>
+    copyText(typeof lastResult === 'string' ? lastResult : JSON.stringify(lastResult, null, 2), 'result'));
+
   side.querySelector('.pj-side-close').addEventListener('click', () => setQueryOpen(false));
+  showIdle();
 
   const resizer = side.querySelector('.pj-resizer');
   resizer.addEventListener('pointerdown', (e) => {
