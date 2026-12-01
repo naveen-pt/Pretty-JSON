@@ -33,8 +33,9 @@
   color-scheme: light;
 }
 
+/* Dark: follows the system unless the user picked a theme in the popup. */
 @media (prefers-color-scheme: dark) {
-  :root.pj-active {
+  :root.pj-active:not(.pj-theme-light) {
     --pj-bg: #202124;
     --pj-fg: #e8eaed;
     --pj-muted: #9aa0a6;
@@ -59,6 +60,31 @@
 
     color-scheme: dark;
   }
+}
+:root.pj-active.pj-theme-dark {
+  --pj-bg: #202124;
+  --pj-fg: #e8eaed;
+  --pj-muted: #9aa0a6;
+  --pj-border: #3c4043;
+  --pj-bar: #292a2d;
+  --pj-tab-bg: #202124;
+  --pj-tab-sel: #3c4043;
+  --pj-btn-hover: rgba(232, 234, 237, 0.1);
+  --pj-hover: rgba(232, 234, 237, 0.05);
+  --pj-sel: rgba(138, 180, 248, 0.16);
+  --pj-accent: #8ab4f8;
+  --pj-guide: rgba(232, 234, 237, 0.14);
+  --pj-menu-bg: #2d2e31;
+  --pj-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --pj-error: #f28b82;
+
+  --pj-key: #c58af9;
+  --pj-string: #f29766;
+  --pj-number: #a8c7fa;
+  --pj-boolean: #81c995;
+  --pj-null: #9aa0a6;
+
+  color-scheme: dark;
 }
 
 /* ------------------------------------------------------------------ page */

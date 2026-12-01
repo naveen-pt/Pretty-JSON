@@ -141,6 +141,14 @@ function prettyJsonView(rawPre) {
 
   rawPre.style.display = 'none';
   rawPre.after(main, rawView);
+
+  // Set by content.js from the popup's settings.
+  const settings = globalThis.__pjSettings || {};
+  const applyTheme = (theme) => {
+    root.classList.toggle('pj-theme-light', theme === 'light');
+    root.classList.toggle('pj-theme-dark', theme === 'dark');
+  };
+  applyTheme(settings.theme);
   root.classList.add('pj-active');
 
   const header = el('div', 'pj-header', `
@@ -697,6 +705,18 @@ function prettyJsonView(rawPre) {
     resizer.addEventListener('pointerup', end);
     resizer.addEventListener('pointercancel', end);
   });
+
+  // ---------------------------------------------------------------- settings
+
+  if (settings.defaultView === 'raw') setMode('raw');
+  if ([1, 2, 3].includes(settings.expandLevel)) expandToLevel(settings.expandLevel);
+
+  // Theme changes in the popup apply to open tabs immediately.
+  try {
+    chrome.storage?.onChanged.addListener((changes, area) => {
+      if (area === 'sync' && changes.theme) applyTheme(changes.theme.newValue);
+    });
+  } catch (e) { /* extension context gone */ }
 
   updateStatus();
 }

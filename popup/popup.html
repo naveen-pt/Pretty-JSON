@@ -2,17 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="popup.css">
-  <title>Popup</title>
+  <title>Pretty-JSON</title>
 </head>
 <body>
-  <div class="container">
-    <label class="switch">
-      <input type="checkbox" id="toggle-extension">
-      <span class="slider round"></span>
+  <header class="head">
+    <span class="logo">{ }</span>
+    <span class="name">Pretty-JSON</span>
+    <span class="version" id="version"></span>
+  </header>
+
+  <main>
+    <label class="row toggle-row">
+      <span class="text">
+        <span class="label">Format JSON pages</span>
+        <span class="hint">Turn off to see plain text or use another viewer</span>
+      </span>
+      <input type="checkbox" id="enabled" class="switch" role="switch">
     </label>
-  </div>
+
+    <fieldset class="settings" id="settings">
+      <div class="row">
+        <span class="label">Theme</span>
+        <div class="seg" data-key="theme" role="group" aria-label="Theme">
+          <button type="button" data-value="auto" title="Follow the system setting">Auto</button>
+          <button type="button" data-value="light">Light</button>
+          <button type="button" data-value="dark">Dark</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label">Open in</span>
+        <div class="seg" data-key="defaultView" role="group" aria-label="Open in">
+          <button type="button" data-value="tree">Tree</button>
+          <button type="button" data-value="raw">Raw</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="label" for="expandLevel">Expand to</label>
+        <select id="expandLevel">
+          <option value="0">All levels</option>
+          <option value="1">Level 1</option>
+          <option value="2">Level 2</option>
+          <option value="3">Level 3</option>
+        </select>
+      </div>
+    </fieldset>
+  </main>
+
+  <footer class="foot">
+    <a href="https://chromewebstore.google.com/detail/pretty-json/plmhefbcdelkjlhjdbkjonpkjdbpbgpi/reviews" target="_blank" rel="noopener">&#9733; Rate it</a>
+    <a href="https://github.com/naveen-pt/Pretty-JSON/issues" target="_blank" rel="noopener">Report an issue</a>
+  </footer>
+
   <script src="popup.js"></script>
 </body>
 </html>

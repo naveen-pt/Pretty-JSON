@@ -1,83 +1,220 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f1f1f;
+  --muted: #5f6368;
+  --border: #dadce0;
+  --bar: #f8f9fa;
+  --seg-bg: #e8eaed;
+  --seg-sel: #ffffff;
+  --hover: rgba(60, 64, 67, 0.1);
+  --accent: #1a73e8;
+  --track: #bdc1c6;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #202124;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --border: #3c4043;
+    --bar: #292a2d;
+    --seg-bg: #202124;
+    --seg-sel: #3c4043;
+    --hover: rgba(232, 234, 237, 0.1);
+    --accent: #8ab4f8;
+    --track: #5f6368;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #202124;
+  --fg: #e8eaed;
+  --muted: #9aa0a6;
+  --border: #3c4043;
+  --bar: #292a2d;
+  --seg-bg: #202124;
+  --seg-sel: #3c4043;
+  --hover: rgba(232, 234, 237, 0.1);
+  --accent: #8ab4f8;
+  --track: #5f6368;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
 body {
+  width: 300px;
   margin: 0;
-  padding: 0;
-  font-family: Arial, sans-serif;
-  background-color: #18103e;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-.container {
+/* ---------------------------------------------------------------- header */
+
+.head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 100px;
-  height: 70px;
-  padding: 32px;
-  background-color: #18103e;
-  border-radius: 16px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bar);
+}
+.logo {
+  color: var(--accent);
+  font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.name {
+  font-weight: 600;
+}
+.version {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.button {
-  font-size: 20px;
-  height: 64px;
-  width: 128px;
+/* ---------------------------------------------------------------- rows */
+
+main {
+  padding: 4px 0;
+}
+.row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  background-color: #ffffff;
-  color: #000000;
-  border: none;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-  font-weight: bold;
-  text-align: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 14px;
+}
+.toggle-row {
   cursor: pointer;
 }
-
-.button:focus {
-  outline: none;
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
+.label {
+  font-weight: 500;
+}
+.hint {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.settings {
+  margin: 4px 0 0;
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  transition: opacity 0.15s;
+}
+.settings:disabled {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------------- switch */
+
 .switch {
+  appearance: none;
   position: relative;
-  display: inline-block;
-  width: 60px;
-  height: 34px;
-}
-
-.switch input { 
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--track);
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  transition: .4s;
-  border-radius: 34px;
+  transition: background 0.15s;
 }
-
-.slider:before {
-  position: absolute;
+.switch::after {
   content: "";
-  height: 26px;
-  width: 26px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  transition: .4s;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:checked::after {
+  transform: translateX(14px);
 }
 
-input:checked + .slider {
-  background-color: #2196F3;
+/* ---------------------------------------------------------------- segmented control & select */
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--seg-bg);
+}
+.seg button {
+  appearance: none;
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.seg button:hover:not(:disabled) {
+  color: var(--fg);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--seg-sel);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+.seg button:disabled,
+select:disabled {
+  cursor: default;
 }
 
-input:checked + .slider:before {
-  transform: translateX(26px);
+select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+.switch:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------- footer */
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bar);
+}
+.foot a {
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+}
+.foot a:hover {
+  text-decoration: underline;
 }
