@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Pretty-JSON",
   "version": "1.3.0",
-  "description": "A Chrome extension for prettifying JSON.",
+  "description": "Format raw JSON into a readable, collapsible tree. Query with JMESPath, copy paths, dark mode. Free, no ads, no tracking.",
   "action": {
     "default_popup": "popup/popup.html"
   },
